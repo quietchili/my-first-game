@@ -22,7 +22,7 @@ const LAND_SPRING := 160.0       # how quickly your head springs back up
 const LAND_DAMPING := 18.0       # how much it wobbles on the way back
 
 # --- Fireball ---
-const FIREBALL_COOLDOWN := 0.3   # seconds between throws
+const FIREBALL_COOLDOWN := 0.12  # seconds between throws (about 8 per second)
 
 const SFX := preload("res://sfx.gd")
 const Fireball := preload("res://fireball.gd")
@@ -72,6 +72,7 @@ func _ready() -> void:
 	cast_player = AudioStreamPlayer.new()
 	cast_player.stream = SFX.whoosh()
 	cast_player.volume_db = -4.0
+	cast_player.max_polyphony = 4   # rapid throws overlap instead of cutting each other off
 	add_child(cast_player)
 
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -86,8 +87,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_SPACE:
 			jump_buffer = JUMP_BUFFER_TIME   # remember the press for a moment
-		elif event.physical_keycode == KEY_Q and fireball_cooldown <= 0.0:
-			_throw_fireball()
 		elif event.physical_keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed:
@@ -95,7 +94,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Hold Q to keep throwing fireballs.
 	fireball_cooldown -= delta
+	if Input.is_physical_key_pressed(KEY_Q) and fireball_cooldown <= 0.0:
+		_throw_fireball()
 
 	# Gravity pulls us down whenever we're in the air.
 	if not is_on_floor():

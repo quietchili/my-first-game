@@ -1,12 +1,16 @@
-extends Decal
-## A burn mark "painted" onto whatever surface it's placed against.
+extends MeshInstance3D
+## A burn mark stuck onto the surface a fireball hit, like a sticker lying flat on it.
 ## It starts glowing hot and cools down to black.
+## (A flat sticker works with every graphics card, unlike Godot's "Decal" node.)
 
 const MAX_MARKS := 60        # oldest marks disappear after this many
 const COOL_DOWN_TIME := 3.0  # seconds to go from glowing to black
 
 static var _variants: Array = []   # a few different random shapes, built once
 static var _all_marks: Array = []
+static var _layer := 0             # lifts each new mark a hair higher so overlapping marks don't flicker
+
+var _material: StandardMaterial3D
 
 
 func _init() -> void:
@@ -14,20 +18,34 @@ func _init() -> void:
 		for variant in 3:
 			_variants.append(_build_textures(variant))
 	var pick: Array = _variants.pick_random()
-	texture_albedo = pick[0]
-	texture_emission = pick[1]
-	emission_energy = 4.0
+
+	var quad := QuadMesh.new()
 	var s := randf_range(1.1, 1.6)
-	size = Vector3(s, 0.6, s)   # width, depth into the wall, height
+	quad.size = Vector2(s, s)
+	mesh = quad
+
+	_material = StandardMaterial3D.new()
+	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_material.albedo_texture = pick[0]
+	_material.emission_enabled = true
+	_material.emission_texture = pick[1]
+	_material.emission_energy_multiplier = 4.0
+	_material.roughness = 1.0
+	material_override = _material
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## Put the mark at a point, facing out of the surface (normal), with a random spin.
+## Put the mark at a point, lying flat on the surface (normal = the way the surface faces),
+## with a random spin.
 func place(point: Vector3, normal: Vector3) -> void:
-	var up := normal.normalized()
-	var side := up.cross(Vector3.UP) if absf(up.dot(Vector3.UP)) < 0.99 else up.cross(Vector3.RIGHT)
+	var out := normal.normalized()
+	var side := out.cross(Vector3.UP) if absf(out.dot(Vector3.UP)) < 0.99 else out.cross(Vector3.RIGHT)
 	side = side.normalized()
-	var facing := Basis(side, up, side.cross(up)).rotated(up, randf() * TAU)
-	global_transform = Transform3D(facing, point)
+	# A flat quad faces along its Z axis, so Z points out of the surface.
+	var facing := Basis(side, out.cross(side), out).rotated(out, randf() * TAU)
+	_layer = (_layer + 1) % 40
+	var lift := 0.004 + _layer * 0.0004
+	global_transform = Transform3D(facing, point + out * lift)
 
 
 func _ready() -> void:
@@ -36,7 +54,7 @@ func _ready() -> void:
 		var oldest = _all_marks.pop_front()
 		if is_instance_valid(oldest):
 			oldest.queue_free()
-	create_tween().tween_property(self, "emission_energy", 0.0, COOL_DOWN_TIME) \
+	create_tween().tween_property(_material, "emission_energy_multiplier", 0.0, COOL_DOWN_TIME) \
 		.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 
@@ -60,5 +78,5 @@ static func _build_textures(variant: int) -> Array:
 			var color := Color(0.03, 0.025, 0.02).lerp(Color(0.18, 0.12, 0.08), smoothstep(0.2, 0.7, ragged))
 			burn.set_pixel(x, y, Color(color.r, color.g, color.b, darkness * 0.92))
 			var heat := 1.0 - smoothstep(0.0, 0.5, ragged)
-			glow.set_pixel(x, y, Color(1.0, 0.4, 0.08) * heat)
+			glow.set_pixel(x, y, Color(1.0 * heat, 0.4 * heat, 0.08 * heat, 1.0))
 	return [ImageTexture.create_from_image(burn), ImageTexture.create_from_image(glow)]

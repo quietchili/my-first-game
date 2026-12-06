@@ -2,7 +2,7 @@ extends Node3D
 ## A fireball flying in a straight line. When it hits something it explodes
 ## (flash, sparks, boom) and leaves a scorch mark.
 
-const SPEED := 22.0          # meters per second
+const SPEED := 32.0          # meters per second
 const MAX_LIFETIME := 6.0    # seconds before it fizzles out if it never hits anything
 const SFX := preload("res://sfx.gd")
 const ScorchMark := preload("res://scorch_mark.gd")

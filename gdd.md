@@ -36,7 +36,7 @@ We're trying out different mechanics to see what's fun.
 
 ### Fireball (Q)
 - Fires a glowing fireball straight from the center of the view (aim with the crosshair dot).
-- Flies at 22 m/s in a straight line, no gravity. 0.3s cooldown between throws.
+- Hold Q to keep throwing (about 8 per second). Flies at 32 m/s in a straight line, no gravity.
 - While flying: lights up its surroundings, leaves a trail of rising embers that fade to smoke,
   and crackles (3D positional sound).
 - On impact: bright flash, burst of sparks bouncing off the surface, deep boom.
@@ -54,6 +54,7 @@ We're trying out different mechanics to see what's fun.
 - One room: floor, 4 walls, ceiling. You can't leave.
 - Lighting: one angled "sun" light (lights the room evenly at any size) plus soft white ambient light.
 - Ambient occlusion: soft shadows in corners and along edges where surfaces meet.
+  **Note:** only works with Godot's full renderer; doesn't show on the dev machine (see Tech Notes).
 - Glow: only very bright things (fire, sparks) bloom; the white walls don't.
 
 ## HUD
@@ -71,6 +72,12 @@ We're trying out different mechanics to see what's fun.
 | `scorch_mark.gd` | Burn marks left on surfaces                           |
 | `sfx.gd`         | All sound effects, generated from code                |
 
+## Tech Notes
+- The dev machine's GPU (Intel HD 4600) can't run Godot's full "Forward+" renderer, so Godot
+  automatically falls back to the **Compatibility** renderer. Features that don't work there:
+  Decal nodes, screen-space ambient occlusion (SSAO). Build effects that work in Compatibility mode.
+- Scorch marks are flat textured quads stuck to surfaces (not Decals) for this reason.
+
 ## Ideas for Later
 - Objects in the room for a sense of scale (pillars, doorways)
 - Decide what the player *does* here (explore? puzzles? parkour? mood: calm or unsettling?)
@@ -85,3 +92,4 @@ We're trying out different mechanics to see what's fun.
 - **2026-12-06 — v0.5:** Added ambient occlusion (soft corner shadows) for a more solid, real-feeling room.
 - **2026-12-06 — v0.6:** Movement feel: smooth acceleration, head bob, landing dip, coyote time, jump buffer. Footstep/jump/landing sounds and room reverb. Project put under git.
 - **2026-12-06 — v0.7:** Fireball mechanic (Q) with trail, light, sparks, scorch marks and sounds. Crosshair dot. Glow re-enabled for bright effects only.
+- **2026-12-06 — v0.7.1:** Scorch marks fixed (rebuilt as flat stickers; Decals don't work in Compatibility renderer). Hold Q for rapid fire (~8/sec). Fireballs faster (22 → 32 m/s).
