@@ -8,6 +8,13 @@ uniform vec4 line_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);  // black pai
 uniform float cell_size = 1.0;       // meters between lines
 uniform float line_width = 0.012;    // painted line width in meters (0.012 = 1.2 cm)
 
+// Fake corner shadows: surfaces get darker near where they meet another wall of the room.
+// (Set from main.gd to match the room's inside edges.)
+uniform vec3 room_min = vec3(-50.0, 0.0, -50.0);
+uniform vec3 room_max = vec3(50.0, 20.0, 50.0);
+uniform float shadow_reach = 1.5;     // how far (meters) the shadow spreads out from a corner
+uniform float shadow_strength = 0.45; // how dark it gets right in the corner (0 = none, 1 = black)
+
 varying vec3 world_pos;
 varying vec3 world_normal;
 
@@ -37,6 +44,14 @@ void fragment() {
 	coverage *= vec3(1.0) - step(vec3(0.5), world_normal);
 	float paint = max(max(coverage.x, coverage.y), coverage.z);
 
-	ALBEDO = mix(base_color.rgb, line_color.rgb, paint);
+	// Corner shadows: distance to the nearest room wall along each axis, ignoring the
+	// axis this surface faces (that's the surface itself). Closer = darker, softly.
+	vec3 to_wall = min(world_pos - room_min, room_max - world_pos);
+	vec3 shade = clamp(to_wall / shadow_reach, 0.0, 1.0);
+	shade = vec3(1.0) - shadow_strength * (vec3(1.0) - shade) * (vec3(1.0) - shade);
+	shade = mix(shade, vec3(1.0), step(vec3(0.5), world_normal));
+	float corner = shade.x * shade.y * shade.z;   // two walls meeting = darker still
+
+	ALBEDO = mix(base_color.rgb, line_color.rgb, paint) * corner;
 	ROUGHNESS = 0.8;
 }

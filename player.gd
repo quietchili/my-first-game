@@ -174,12 +174,20 @@ func _on_landed(fall_speed: float) -> void:
 
 func _throw_fireball() -> void:
 	fireball_cooldown = FIREBALL_COOLDOWN
-	var forward := -camera.global_basis.z
+	var view := camera.global_basis
+	# Find what the crosshair is pointing at...
+	var eye := camera.global_position
+	var query := PhysicsRayQueryParameters3D.create(eye, eye - view.z * 500.0)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var target: Vector3 = hit.position if hit else eye - view.z * 500.0
+	# ...then throw from "hand" height (a bit right of and below your eyes) toward it.
+	var hand := eye - view.z * 0.7 + view.x * 0.25 - view.y * 0.25
 	var fireball := Fireball.new()
-	fireball.velocity = forward * Fireball.SPEED
+	fireball.velocity = (target - hand).normalized() * Fireball.SPEED
 	fireball.exclude = [get_rid()]
 	get_parent().add_child(fireball)
-	fireball.global_position = camera.global_position + forward * 0.6
+	fireball.global_position = hand
 	cast_player.pitch_scale = randf_range(0.9, 1.1)
 	cast_player.play()
 

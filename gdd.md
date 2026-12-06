@@ -3,7 +3,7 @@
 ## Concept
 A first-person 3D game made in Godot 4.7. We're starting very small and building up one piece at a time.
 
-## Current State (v0.3)
+## Current State (v0.8)
 - The player stands in a closed box room (100m × 100m, 20m tall).
 - Every surface is white with black grid lines (1 square = 1 meter).
 - The lines should feel like real paint in the room: each is 1.2 cm wide in the world and
@@ -20,6 +20,7 @@ A first-person 3D game made in Godot 4.7. We're starting very small and building
 | Fireball     | Q                           |
 | Free mouse   | Esc                         |
 | Grab mouse   | Click in the window         |
+| FPS counter  | F3 (show/hide)              |
 
 ## Player
 - Size: capsule, 1.8m tall, 0.4m radius. Eyes at 1.6m.
@@ -35,13 +36,16 @@ A first-person 3D game made in Godot 4.7. We're starting very small and building
 We're trying out different mechanics to see what's fun.
 
 ### Fireball (Q)
-- Fires a glowing fireball straight from the center of the view (aim with the crosshair dot).
+- Thrown from "hand" position (a bit right of and below the eyes), aimed so it lands exactly
+  where the crosshair dot points.
 - Hold Q to keep throwing (about 8 per second). Flies at 32 m/s in a straight line, no gravity.
-- While flying: lights up its surroundings, leaves a trail of rising embers that fade to smoke,
-  and crackles (3D positional sound).
+- While flying: glowing core with a soft orange halo, lights up its surroundings, leaves a trail
+  of rising embers that fade to smoke, and crackles (3D positional sound).
 - On impact: bright flash, burst of sparks bouncing off the surface, deep boom.
 - Leaves a scorch mark on the surface it hit. The mark glows hot and cools to black over 3s.
   Marks stay; only the 60 most recent are kept.
+- Light budget (for performance): at most 3 fireballs and 2 impact flashes light up the room at
+  once. Extra fireballs still glow but don't light the walls.
 
 ## Sound
 - Footsteps: soft thuds in sync with the head bob, with random pitch/volume variation.
@@ -53,12 +57,13 @@ We're trying out different mechanics to see what's fun.
 ## World
 - One room: floor, 4 walls, ceiling. You can't leave.
 - Lighting: one angled "sun" light (lights the room evenly at any size) plus soft white ambient light.
-- Ambient occlusion: soft shadows in corners and along edges where surfaces meet.
-  **Note:** only works with Godot's full renderer; doesn't show on the dev machine (see Tech Notes).
-- Glow: only very bright things (fire, sparks) bloom; the white walls don't.
+- Corner shadows: soft darkening where surfaces meet (deeper where three meet). Faked in the
+  grid shader using the room's known edges, so it works on any graphics card.
+- No glow effect (too expensive here). Fireballs fake it with a halo sprite.
 
 ## HUD
 - A tiny dark dot in the center of the screen for aiming.
+- FPS counter in the top-left corner (F3 to show/hide; hidden by default).
 
 ## Project Files
 | File             | What it does                                         |
@@ -76,7 +81,14 @@ We're trying out different mechanics to see what's fun.
 - The dev machine's GPU (Intel HD 4600) can't run Godot's full "Forward+" renderer, so Godot
   automatically falls back to the **Compatibility** renderer. Features that don't work there:
   Decal nodes, screen-space ambient occlusion (SSAO). Build effects that work in Compatibility mode.
+- The project is set to use the Compatibility renderer directly (`project.godot`).
 - Scorch marks are flat textured quads stuck to surfaces (not Decals) for this reason.
+- Performance rules for this renderer (measured on the dev laptop, 1366×768):
+  - **Every light redraws each object it touches.** So the room is drawn in ~20m tiles, lights
+    are budgeted, and scorch-mark soot is "unshaded" (ignores lights).
+  - **Glow is very expensive** (about halved the frame rate). Fake it with sprites instead.
+  - **Lowering render resolution (3D scale) made it slower**, not faster. Don't use it.
+  - Results: idle ~150 FPS, rapid-fire ~95 FPS (was ~105 idle / ~55 rapid-fire up close).
 
 ## Ideas for Later
 - Objects in the room for a sense of scale (pillars, doorways)
@@ -93,3 +105,4 @@ We're trying out different mechanics to see what's fun.
 - **2026-12-06 — v0.6:** Movement feel: smooth acceleration, head bob, landing dip, coyote time, jump buffer. Footstep/jump/landing sounds and room reverb. Project put under git.
 - **2026-12-06 — v0.7:** Fireball mechanic (Q) with trail, light, sparks, scorch marks and sounds. Crosshair dot. Glow re-enabled for bright effects only.
 - **2026-12-06 — v0.7.1:** Scorch marks fixed (rebuilt as flat stickers; Decals don't work in Compatibility renderer). Hold Q for rapid fire (~8/sec). Fireballs faster (22 → 32 m/s).
+- **2026-12-06 — v0.8:** Performance pass for the laptop: glow off (fireball halo sprite instead), room drawn in tiles, light budget, cheaper scorch marks, lighter ember trails, Compatibility renderer set directly. Fake corner shadows in the grid shader. Fireballs thrown from hand position. F3 FPS counter.
