@@ -17,6 +17,7 @@ A first-person 3D game made in Godot 4.7. We're starting very small and building
 | Look around  | Mouse                       |
 | Move         | W / A / S / D               |
 | Jump         | Space                       |
+| Fireball     | Q                           |
 | Free mouse   | Esc                         |
 | Grab mouse   | Click in the window         |
 
@@ -30,9 +31,22 @@ A first-person 3D game made in Godot 4.7. We're starting very small and building
   - Head bob: gentle up/down and side-to-side sway in rhythm with footsteps (~1.8 steps/sec).
   - Landing dip: the head dips and springs back on landing; harder landings dip more.
 
+## Mechanics (experimental)
+We're trying out different mechanics to see what's fun.
+
+### Fireball (Q)
+- Fires a glowing fireball straight from the center of the view (aim with the crosshair dot).
+- Flies at 22 m/s in a straight line, no gravity. 0.3s cooldown between throws.
+- While flying: lights up its surroundings, leaves a trail of rising embers that fade to smoke,
+  and crackles (3D positional sound).
+- On impact: bright flash, burst of sparks bouncing off the surface, deep boom.
+- Leaves a scorch mark on the surface it hit. The mark glows hot and cools to black over 3s.
+  Marks stay; only the 60 most recent are kept.
+
 ## Sound
 - Footsteps: soft thuds in sync with the head bob, with random pitch/volume variation.
 - Jump push-off and landing thuds (landing gets louder with fall speed).
+- Fireball: "fwoosh" on throw, looping crackle while flying, boom on impact.
 - All sounds are generated in code (no audio files yet).
 - Room echo: reverb on all sound to match the big hard-walled room.
 
@@ -40,6 +54,10 @@ A first-person 3D game made in Godot 4.7. We're starting very small and building
 - One room: floor, 4 walls, ceiling. You can't leave.
 - Lighting: one angled "sun" light (lights the room evenly at any size) plus soft white ambient light.
 - Ambient occlusion: soft shadows in corners and along edges where surfaces meet.
+- Glow: only very bright things (fire, sparks) bloom; the white walls don't.
+
+## HUD
+- A tiny dark dot in the center of the screen for aiming.
 
 ## Project Files
 | File             | What it does                                         |
@@ -49,6 +67,9 @@ A first-person 3D game made in Godot 4.7. We're starting very small and building
 | `main.gd`        | Builds the room, lights and player when the game starts |
 | `player.gd`      | Player movement, jumping and mouse look              |
 | `grid.gdshader`  | Draws the grid on the walls                           |
+| `fireball.gd`    | Fireball flight, impact flash, sparks and boom        |
+| `scorch_mark.gd` | Burn marks left on surfaces                           |
+| `sfx.gd`         | All sound effects, generated from code                |
 
 ## Ideas for Later
 - Objects in the room for a sense of scale (pillars, doorways)
@@ -63,3 +84,4 @@ A first-person 3D game made in Godot 4.7. We're starting very small and building
 - **2026-12-06 — v0.4:** Grid reworked to look like real painted lines: black, 1.2 cm wide in world space, true perspective, distance fade removed. Goal is immersion.
 - **2026-12-06 — v0.5:** Added ambient occlusion (soft corner shadows) for a more solid, real-feeling room.
 - **2026-12-06 — v0.6:** Movement feel: smooth acceleration, head bob, landing dip, coyote time, jump buffer. Footstep/jump/landing sounds and room reverb. Project put under git.
+- **2026-12-06 — v0.7:** Fireball mechanic (Q) with trail, light, sparks, scorch marks and sounds. Crosshair dot. Glow re-enabled for bright effects only.

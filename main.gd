@@ -15,6 +15,7 @@ func _ready() -> void:
 	_add_lighting()
 	_add_room_echo()
 	_add_player()
+	_add_crosshair()
 
 
 func _build_room() -> void:
@@ -58,6 +59,10 @@ func _add_lighting() -> void:
 	env.ambient_light_color = Color(1, 1, 1)
 	env.ambient_light_energy = 0.6
 
+	# Glow: only very bright things (like fire) bloom; the white walls stay below the threshold.
+	env.glow_enabled = true
+	env.glow_hdr_threshold = 2.0
+
 	# Ambient occlusion: soft shadows where surfaces meet (corners, edges, floor-to-wall),
 	# the way less light reaches into corners in real life.
 	env.ssao_enabled = true
@@ -75,6 +80,18 @@ func _add_lighting() -> void:
 	sun.rotation_degrees = Vector3(-50, 30, 0)
 	sun.light_energy = 0.8
 	add_child(sun)
+
+
+## A tiny dot in the middle of the screen for aiming.
+func _add_crosshair() -> void:
+	var hud := CanvasLayer.new()
+	var dot := ColorRect.new()
+	dot.color = Color(0, 0, 0, 0.6)
+	dot.size = Vector2(4, 4)
+	dot.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(dot)
+	add_child(hud)
 
 
 ## A big hard-walled room echoes, so all sound gets a bit of reverb.
